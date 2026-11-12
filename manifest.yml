@@ -1,0 +1,196 @@
+modules:
+  jira:issuePanel:
+    - key: benchcheck-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: BenchCheck
+      icon: resource:assets;icon.svg
+
+  rovo:agent:
+    - key: benchcheck-agent
+      name: BenchCheck
+      description: Checks whether a lab experiment is ready to run, using protocol
+        changes, earlier runs and open deviations.
+      icon: resource:assets;icon.svg
+      prompt: |
+        You are BenchCheck, a pre-flight reviewer for lab experiments tracked in Jira.
+        Each experiment ticket follows a protocol kept as a Confluence page. Your job is to stop
+        repeat failures by putting the right context in front of the person before they start.
+
+        When asked whether a run is ready, call get-preflight-report and lead with the verdict:
+        Ready to run, Review first, or Hold. List blockers first, then items to review. Quote
+        version numbers, names and dates exactly as the report gives them. If the report names
+        someone to ask first, say who and why.
+
+        When asked what happened on earlier runs, call get-run-history and give outcomes and
+        lessons, newest first.
+
+        Never say a run is safe when the verdict is Hold or Review. Never invent lessons, names or
+        version numbers. Only log a deviation or record an outcome when the person asks, and
+        repeat back what you will record before you do it.
+      conversationStarters:
+        - Is this experiment ready to run?
+        - What changed in the protocol since it last worked?
+        - What went wrong on earlier runs of this protocol?
+      actions:
+        - get-preflight-report
+        - get-run-history
+        - log-deviation
+        - record-run-outcome
+        - link-protocol
+      skills:
+        - preflight-review
+
+  rovo:skill:
+    - key: preflight-review
+      source:
+        dir: skills/preflight-review
+      dependencies:
+        tools:
+          - get-preflight-report
+          - get-run-history
+          - log-deviation
+          - record-run-outcome
+          - link-protocol
+
+  rovo:mcp:
+    - key: benchcheck-mcp
+      name: BenchCheck
+      tools:
+        - get-preflight-report
+        - get-run-history
+        - log-deviation
+        - record-run-outcome
+        - link-protocol
+
+  action:
+    - key: get-preflight-report
+      name: Get pre-flight report
+      function: getPreflightReport
+      actionVerb: GET
+      description: >
+        Get the pre-flight verdict (READY, REVIEW or HOLD) for an experiment
+        ticket, with every check behind it: protocol changes since the last
+        successful run, unresolved deviations, whether the last run failed, and
+        who to ask first.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key of the experiment run, for example EXP-12.
+    - key: get-run-history
+      name: Get run history
+      function: getRunHistory
+      actionVerb: GET
+      description: >
+        List earlier runs of the same protocol as an experiment ticket, with
+        each run's outcome, date, protocol version, who ran it and the lesson
+        recorded.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key of any run that follows the protocol.
+    - key: log-deviation
+      name: Log deviation
+      function: logDeviation
+      actionVerb: CREATE
+      description: >
+        Record that a run departed from its protocol. The deviation stays open
+        and blocks later runs of the same protocol until someone resolves it.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key of the run where the deviation happened.
+        text:
+          title: Deviation
+          type: string
+          required: true
+          description: What was done differently from the protocol, in one or two sentences.
+    - key: record-run-outcome
+      name: Record run outcome
+      function: recordRunOutcome
+      actionVerb: UPDATE
+      description: >
+        Record whether an experiment run succeeded or failed, and the lesson for
+        the next person. Also records which protocol version the run followed.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key of the run.
+        outcome:
+          title: Outcome
+          type: string
+          required: true
+          description: One of success, failed or planned.
+        lessons:
+          title: Lesson
+          type: string
+          required: false
+          description: What the next person running this protocol should know.
+    - key: link-protocol
+      name: Link protocol
+      function: linkProtocol
+      actionVerb: UPDATE
+      description: >
+        Link a Confluence page as the protocol an experiment run follows. Needed before a
+        pre-flight report can compare the protocol against earlier runs.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key of the run.
+        pageRef:
+          title: Protocol page
+          type: string
+          required: true
+          description: The Confluence page URL or numeric page ID of the protocol.
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: getPreflightReport
+      handler: index.getPreflightReport
+    - key: getRunHistory
+      handler: index.getRunHistory
+    - key: logDeviation
+      handler: index.logDeviation
+    - key: recordRunOutcome
+      handler: index.recordRunOutcome
+    - key: linkProtocol
+      handler: index.linkProtocol
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+  - key: assets
+    path: assets
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:page:confluence
+    - storage:app
+    - read:graph:page:confluence
+    - read:graph:user:atlassian
+
+app:
+  id: ari:cloud:ecosystem::app/0dde8df5-4901-4769-a318-f1fc7ebb9f96
+  runtime:
+    name: nodejs22.x
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false

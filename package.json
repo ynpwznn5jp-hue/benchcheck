@@ -1,0 +1,22 @@
+{
+  "name": "benchcheck",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test src/core/*.test.js"
+  },
+  "dependencies": {
+    "@forge/api": "^8.5.0",
+    "@forge/bridge": "^7.3.0",
+    "@forge/kvs": "^2.1.2",
+    "@forge/react": "^12.5.0",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
+  },
+  "description": "Pre-flight checks for lab experiments in Jira and Confluence. Codegeist 2026.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ynpwznn5jp-hue/benchcheck"
+  }
+}
