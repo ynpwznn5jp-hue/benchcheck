@@ -1,8 +1,7 @@
-// App storage. Three record shapes:
-//   run:<issueKey>      -> { issueKey, summary, protocolId, protocolTitle, protocolVersionAtRun,
-//                            outcome, runDate, lessons, ranBy }
-//   protocol:<pageId>   -> { runs: [issueKey, ...] }
-//   dev:<issueKey>      -> [{ id, text, resolved, createdAt, resolvedAt }]
+// Forge key-value storage. Three kinds of record:
+//   run:<issueKey>     a Run (see core/report.js), without `ranBy`
+//   protocol:<pageId>  { runs: [issueKey] }
+//   dev:<issueKey>     [{ id, text, resolved, createdAt, resolvedAt }]
 import { kvs } from '@forge/kvs';
 
 const read = async (key, fallback) => (await kvs.get(key)) ?? fallback;
@@ -18,16 +17,13 @@ export async function runsForProtocol(protocolId) {
 
 export async function addRunToProtocol(protocolId, issueKey) {
   const index = await read(`protocol:${protocolId}`, { runs: [] });
-  if (!index.runs.includes(issueKey)) {
-    index.runs.push(issueKey);
-    await kvs.set(`protocol:${protocolId}`, index);
-  }
+  if (index.runs.includes(issueKey)) return;
+  await kvs.set(`protocol:${protocolId}`, { runs: [...index.runs, issueKey] });
 }
 
 export async function removeRunFromProtocol(protocolId, issueKey) {
   const index = await read(`protocol:${protocolId}`, { runs: [] });
-  const runs = index.runs.filter((k) => k !== issueKey);
-  if (runs.length !== index.runs.length) await kvs.set(`protocol:${protocolId}`, { runs });
+  await kvs.set(`protocol:${protocolId}`, { runs: index.runs.filter((key) => key !== issueKey) });
 }
 
 export const getDeviations = (issueKey) => read(`dev:${issueKey}`, []);
