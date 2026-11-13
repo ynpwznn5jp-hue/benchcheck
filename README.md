@@ -1,60 +1,72 @@
 # BenchCheck
 
-A pre-flight check for lab experiments, built on Atlassian Forge for Jira and Confluence. Entry for Codegeist 2026.
+[![CI](https://github.com/ynpwznn5jp-hue/benchcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/ynpwznn5jp-hue/benchcheck/actions/workflows/ci.yml)
 
-Before a run starts, BenchCheck puts the context that prevents repeat failures on the experiment's Jira ticket and gives one verdict: **Ready to run**, **Review first** or **Hold**.
+A pre-flight check for lab experiments, for Jira and Confluence. Built on Atlassian Forge for Codegeist 2026.
 
-- **Protocol drift.** Each recorded run snapshots the version of its Confluence protocol. BenchCheck lists every edit since the last *successful* run, with who made it, when, and their change note.
-- **Open deviations block.** A deviation logged on any run puts every later run of that protocol on Hold until someone resolves it.
-- **The last run failed.** Flagged, with its lesson.
-- **Lessons and history.** Every earlier run's outcome and lesson, newest first.
-- **Ask first.** The assignee of the last successful run, then the protocol's authors from Teamwork Graph.
+A failed experiment can cost weeks, and many failures repeat an earlier one: someone edited the protocol since it last worked, or a problem from last time was never fixed. Labs that keep protocols in Confluence and track runs as Jira tickets already have the information that would have caught it. BenchCheck puts it on the ticket before the run starts and gives one verdict: Ready to run, Review first or Hold.
 
-The same checks are available to a **Rovo agent** (ask "Is EXP-2 ready to run?") and as **MCP tools**.
+![An experiment ticket on Hold because an earlier run has an unresolved deviation](docs/hold.png)
+
+[Two-minute demo video](https://youtu.be/U80HMGaIbaI)
+
+## What it checks
+
+| Check                                                 | Result                                                                |
+| ----------------------------------------------------- | --------------------------------------------------------------------- |
+| No protocol linked                                    | Hold                                                                  |
+| An unresolved deviation on any run of this protocol   | Hold                                                                  |
+| The protocol was edited since the last successful run | Review first, listing each edit with its author, date and change note |
+| The most recent run failed                            | Review first, with its lesson                                         |
+| The protocol has never worked                         | Review first                                                          |
+| The protocol page can't be read                       | Review first                                                          |
+| None of the above                                     | Ready to run                                                          |
+
+Drift is measured from the last run that succeeded, not the last run. If the last run failed, the version it followed is a suspect, not a baseline.
+
+The panel also shows the lessons from earlier runs and who to ask first: the assignee of the last successful run, then the people who wrote the protocol (from Teamwork Graph).
+
+A Rovo agent answers the same question in chat ("Is EXP-2 ready to run?") and can link a protocol, log a deviation or record an outcome when asked. The same five actions are declared as MCP tools.
 
 ## Install
 
-Use the installation link from the Codegeist submission. Install on Jira, then connect Confluence on the same site when prompted.
+Use the installation link in the Codegeist submission. Install on Jira, then connect Confluence on the same site when prompted.
 
 ## Try it
 
-1. In Confluence, create a page to act as a protocol.
-2. On a Jira issue, open the app menu (hexagon icon under the title) and add **BenchCheck**. Paste the page URL or ID and click **Link**. Record the run as Succeeded with a lesson.
-3. Edit the Confluence page and add a version note.
-4. On a second issue, add BenchCheck and link the same page: **Review first**, with the edit listed. Log a deviation.
-5. On a third issue, link the same page: **Hold**. Resolve the deviation on the second issue and the hold lifts.
-6. In Rovo, switch to the BenchCheck agent and ask "Is <issue key> ready to run?"
+1. In Confluence, create a page to act as the protocol.
+2. On a Jira issue, open the apps menu under the title and choose BenchCheck. Paste the page URL and click Link, then record the run as Succeeded with a lesson.
+3. Edit the Confluence page and give the edit a version note.
+4. On a second issue, link the same page. It says Review first and lists the edit. Log a deviation.
+5. On a third issue, link the same page. It says Hold. Resolve the deviation on the second issue and the hold lifts.
+6. In Rovo, pick the BenchCheck agent and ask "Is <issue key> ready to run?"
 
 ## How it's built
 
-- `manifest.yml`: `jira:issuePanel` (UI Kit), `rovo:agent`, `rovo:skill`, `rovo:mcp`, five actions. Jira required, Confluence optional.
-- `src/core/report.js`: the verdict logic, pure and unit-tested (`npm test`).
-- `src/service.js`: operations shared by the panel and the agent actions.
-- `src/atlassian.js`: Jira, Confluence (page versions) and Teamwork Graph calls, all made as the current user.
-- `src/store.js`: Forge key-value storage for runs and deviations.
-- `src/frontend/index.jsx`: the issue panel.
-- `skills/preflight-review/SKILL.md`: the agent's playbook.
+`src/core/report.js` is the verdict logic. It has no Forge imports and is unit-tested. `src/service.js` holds the operations shared by the issue panel (`src/frontend/index.jsx`) and the Rovo actions, `src/atlassian.js` makes the Jira, Confluence and Teamwork Graph calls, and `src/store.js` is Forge key-value storage. `manifest.yml` declares the panel, the agent, its skill (`skills/preflight-review/SKILL.md`), the MCP module and the five actions.
 
-Runs on Atlassian: no external servers, no data leaves the platform, no personal data stored. See [PRIVACY.md](PRIVACY.md).
+Every call runs as the signed-in user, so nobody sees a page or ticket through BenchCheck that they couldn't open themselves. There are no outside servers, and names are read live and never stored. See [PRIVACY.md](PRIVACY.md).
+
+## Limits
+
+- Drift looks at the 50 most recent versions of a protocol page.
+- The MCP tools are declared and deploy cleanly, but have only been exercised through the Rovo agent so far, not from an outside MCP client.
+- A Hold is advice on the panel. It does not block the Jira workflow transition yet.
 
 ## Develop
 
-Requires Node 22.23.4+ or 24.22.1+ and the Forge CLI.
+Needs Node 22 or later and the [Forge CLI](https://developer.atlassian.com/platform/forge/getting-started/).
 
 ```bash
 npm install
-npm test
-forge register
+npm run check    # lint, type check and unit tests
+forge register   # once, to create your own app ID
 forge deploy
 forge install
 ```
 
-Don't add `"type": "module"` to `package.json`: Forge's bundler then mis-imports `@forge/resolver` and functions fail with "out_namespaceObject is not a constructor".
-
-## Support
-
-Open an issue on this repository.
+[AGENTS.md](AGENTS.md) has the working rules for this code, including the one Forge bundler trap to avoid.
 
 ## License
 
-MIT
+MIT. Questions and bugs: open an issue.
