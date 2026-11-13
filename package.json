@@ -1,10 +1,22 @@
 {
   "name": "benchcheck",
   "version": "0.1.0",
-  "private": true,
+  "description": "Pre-flight checks for lab experiments in Jira and Confluence. Built on Atlassian Forge for Codegeist 2026.",
   "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ynpwznn5jp-hue/benchcheck"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "test": "node --test src/core/*.test.js"
+    "test": "node --test src/core/*.test.js",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc -p .",
+    "check": "npm run lint && npm run typecheck && npm test"
   },
   "dependencies": {
     "@forge/api": "^8.5.0",
@@ -14,9 +26,9 @@
     "@forge/resolver": "^2.0.2",
     "react": "^18.3.1"
   },
-  "description": "Pre-flight checks for lab experiments in Jira and Confluence. Codegeist 2026.",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/ynpwznn5jp-hue/benchcheck"
+  "devDependencies": {
+    "@biomejs/biome": "2.6.7",
+    "@types/node": "22.20.5",
+    "typescript": "7.0.2"
   }
 }
