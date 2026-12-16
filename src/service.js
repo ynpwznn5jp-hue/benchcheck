@@ -1,7 +1,7 @@
 // The operations behind both the issue panel and the Rovo actions.
 
 import * as atlassian from './atlassian.js';
-import { buildReport, OUTCOMES, parsePageRef, summarize } from './core/report.js';
+import { buildReport, OUTCOMES, parsePageRef, startBlockers, summarize } from './core/report.js';
 import * as store from './store.js';
 
 async function ensureRun(issueKey) {
@@ -105,4 +105,13 @@ export async function resolveDeviation(issueKey, id) {
   deviation.resolved = true;
   deviation.resolvedAt = new Date().toISOString();
   await store.saveDeviations(issueKey, deviations);
+}
+
+// For the workflow validator. Reads only app storage, because a validator has no user to act as.
+export async function getStartBlockers(issueKey) {
+  const run = (await store.getRun(issueKey)) ?? { issueKey };
+  const runs = run.protocolId ? await store.runsForProtocol(run.protocolId) : [];
+  const lists = await Promise.all(runs.map((r) => store.getDeviations(r.issueKey)));
+  const deviations = Object.fromEntries(runs.map((r, i) => [r.issueKey, lists[i]]));
+  return startBlockers({ run, runs, deviations });
 }

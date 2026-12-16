@@ -159,6 +159,18 @@ function peopleToAsk(lastSuccess, contributors) {
  * @param {Protocol | null} [input.protocol]  null when the page could not be read
  * @param {{ name: string }[]} [input.contributors]  people who wrote the protocol
  */
+/**
+ * Why a run may not start yet: the Hold reasons alone, from stored data only. A workflow
+ * validator runs without a signed-in user, so it can't read Confluence; drift and failed runs
+ * stay advice on the panel, and only what puts a run on Hold blocks the transition.
+ */
+export function startBlockers({ run, runs = [], deviations = {} }) {
+  if (!run?.protocolId) return ['No protocol linked. Link the Confluence protocol this run follows.'];
+  const open = deviationCheck(runs, deviations);
+  if (open?.level !== 'block') return [];
+  return [`${open.title}: ${open.detail.split('\n').join('; ')}.`];
+}
+
 export function buildReport({ run, runs = [], deviations = {}, protocol = null, contributors = [] }) {
   const finished = runs
     .filter((r) => r.issueKey !== run.issueKey && (r.outcome === 'success' || r.outcome === 'failed'))
