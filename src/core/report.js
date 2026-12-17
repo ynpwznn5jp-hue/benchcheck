@@ -152,14 +152,6 @@ function peopleToAsk(lastSuccess, contributors) {
  */
 
 /**
- * @param {object} input
- * @param {Run} input.run  the run being checked
- * @param {Run[]} [input.runs]  every recorded run of the same protocol; may include `run` itself
- * @param {Record<string, Deviation[]>} [input.deviations]  by issue key
- * @param {Protocol | null} [input.protocol]  null when the page could not be read
- * @param {{ name: string }[]} [input.contributors]  people who wrote the protocol
- */
-/**
  * Why a run may not start yet: the Hold reasons alone, from stored data only. A workflow
  * validator runs without a signed-in user, so it can't read Confluence; drift and failed runs
  * stay advice on the panel, and only what puts a run on Hold blocks the transition.
@@ -171,6 +163,14 @@ export function startBlockers({ run, runs = [], deviations = {} }) {
   return [`${open.title}: ${open.detail.split('\n').join('; ')}.`];
 }
 
+/**
+ * @param {object} input
+ * @param {Run} input.run  the run being checked
+ * @param {Run[]} [input.runs]  every recorded run of the same protocol; may include `run` itself
+ * @param {Record<string, Deviation[]>} [input.deviations]  by issue key
+ * @param {Protocol | null} [input.protocol]  null when the page could not be read
+ * @param {{ name: string }[]} [input.contributors]  people who wrote the protocol
+ */
 export function buildReport({ run, runs = [], deviations = {}, protocol = null, contributors = [] }) {
   const finished = runs
     .filter((r) => r.issueKey !== run.issueKey && (r.outcome === 'success' || r.outcome === 'failed'))
