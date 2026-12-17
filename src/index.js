@@ -77,3 +77,19 @@ export const linkProtocol = forAgent(async (payload) => {
   await service.linkProtocol(actionIssue(payload), payload.pageRef);
   return { linked: true };
 });
+
+// Jira workflow validator: add it to the "Start run" transition and a Hold blocks the move.
+// When the check itself fails it blocks too, because a false "Ready to run" is the worst answer.
+export const validateStart = async (args) => {
+  try {
+    const blockers = await service.getStartBlockers(args.issue.key);
+    if (blockers.length === 0) return { result: true };
+    return { result: false, errorMessage: `BenchCheck says Hold. ${blockers.join(' ')}` };
+  } catch (e) {
+    console.error(e);
+    return {
+      result: false,
+      errorMessage: 'BenchCheck could not check this run. Open its BenchCheck panel and try again.',
+    };
+  }
+};

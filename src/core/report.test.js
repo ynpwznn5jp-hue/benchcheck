@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildReport, parsePageRef, summarize } from './report.js';
+import { buildReport, parsePageRef, startBlockers, summarize } from './report.js';
 
 const protocol = (currentVersion, versions = []) => ({ id: '100', title: 'AAV injection', currentVersion, versions });
 const level = (report, id) => report.checks.find((c) => c.id === id)?.level;
@@ -216,4 +216,25 @@ test('an open deviation on the run itself holds it too', () => {
     protocol: protocol(3),
   });
   assert.equal(r.verdict, 'HOLD');
+});
+
+test('startBlockers: no protocol blocks the start', () => {
+  assert.equal(startBlockers({ run: { issueKey: 'EXP-1' } }).length, 1);
+});
+
+test('startBlockers: an open deviation on any run of the protocol blocks, a resolved one does not', () => {
+  const run = { issueKey: 'EXP-3', protocolId: '100' };
+  const runs = [{ issueKey: 'EXP-2', protocolId: '100', outcome: 'failed' }, run];
+  const open = { 'EXP-2': [{ id: 'a', text: 'needle withdrawn after 2 min', resolved: false }] };
+  const blockers = startBlockers({ run, runs, deviations: open });
+  assert.equal(blockers.length, 1);
+  assert.match(blockers[0], /EXP-2: needle withdrawn after 2 min/);
+  const resolved = { 'EXP-2': [{ id: 'a', text: 'needle withdrawn after 2 min', resolved: true }] };
+  assert.deepEqual(startBlockers({ run, runs, deviations: resolved }), []);
+});
+
+test('startBlockers: a failed last run alone is advice, not a block', () => {
+  const run = { issueKey: 'EXP-3', protocolId: '100' };
+  const runs = [{ issueKey: 'EXP-2', protocolId: '100', outcome: 'failed' }, run];
+  assert.deepEqual(startBlockers({ run, runs }), []);
 });

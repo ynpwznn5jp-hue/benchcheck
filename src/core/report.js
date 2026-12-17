@@ -152,6 +152,18 @@ function peopleToAsk(lastSuccess, contributors) {
  */
 
 /**
+ * Why a run may not start yet: the Hold reasons alone, from stored data only. A workflow
+ * validator runs without a signed-in user, so it can't read Confluence; drift and failed runs
+ * stay advice on the panel, and only what puts a run on Hold blocks the transition.
+ */
+export function startBlockers({ run, runs = [], deviations = {} }) {
+  if (!run?.protocolId) return ['No protocol linked. Link the Confluence protocol this run follows.'];
+  const open = deviationCheck(runs, deviations);
+  if (open?.level !== 'block') return [];
+  return [`${open.title}: ${open.detail.split('\n').join('; ')}.`];
+}
+
+/**
  * @param {object} input
  * @param {Run} input.run  the run being checked
  * @param {Run[]} [input.runs]  every recorded run of the same protocol; may include `run` itself

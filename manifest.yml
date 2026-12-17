@@ -8,6 +8,13 @@ modules:
       title: BenchCheck
       icon: resource:assets;icon.svg
 
+  jira:workflowValidator:
+    - key: benchcheck-start-validator
+      name: BenchCheck pre-flight
+      description: Blocks the transition while BenchCheck has the run on Hold (no protocol linked,
+        or an unresolved deviation on this protocol).
+      function: validateStart
+
   rovo:agent:
     - key: benchcheck-agent
       name: BenchCheck
@@ -168,6 +175,8 @@ modules:
       handler: index.recordRunOutcome
     - key: linkProtocol
       handler: index.linkProtocol
+    - key: validateStart
+      handler: index.validateStart
 
 resources:
   - key: main

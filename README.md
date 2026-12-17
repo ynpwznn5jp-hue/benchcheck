@@ -24,6 +24,8 @@ A failed experiment can cost weeks, and many failures repeat an earlier one: som
 
 Drift is measured from the last run that succeeded, not the last run. If the last run failed, the version it followed is a suspect, not a baseline.
 
+A Jira workflow validator can enforce the Hold: add it to the transition that starts a run, and a ticket on Hold can't move until the protocol is linked and every deviation is resolved.
+
 The panel also shows the lessons from earlier runs and who to ask first: the assignee of the last successful run, then the people who wrote the protocol (from Teamwork Graph).
 
 A Rovo agent answers the same question in chat ("Is EXP-2 ready to run?") and can link a protocol, log a deviation or record an outcome when asked. The same five actions are declared as MCP tools.
@@ -40,6 +42,7 @@ Use the installation link in the Codegeist submission. Install on Jira, then con
 4. On a second issue, link the same page. It says Review first and lists the edit. Log a deviation.
 5. On a third issue, link the same page. It says Hold. Resolve the deviation on the second issue and the hold lifts.
 6. In Rovo, pick the BenchCheck agent and ask "Is <issue key> ready to run?"
+7. Optional: in your project's workflow, add the **BenchCheck pre-flight** validator to the transition that starts a run (for example To Do to In Progress). While a ticket is on Hold, Jira refuses the move and says why.
 
 ## How it's built
 
@@ -51,7 +54,7 @@ Every call runs as the signed-in user, so nobody sees a page or ticket through B
 
 - Drift looks at the 50 most recent versions of a protocol page.
 - The MCP tools are declared and deploy cleanly, but have only been exercised through the Rovo agent so far, not from an outside MCP client.
-- A Hold is advice on the panel. It does not block the Jira workflow transition yet.
+- The workflow validator checks only the Hold reasons (no protocol, an open deviation), from app storage. A Jira workflow validator runs with no signed-in user, so protocol drift and a failed last run stay advice on the panel.
 
 ## Develop
 
